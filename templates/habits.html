@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Daily Habits Tracker{% endblock %}
+{% block subtitle %}Build healthy routines and maintain daily streaks.{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid" style="grid-template-columns: 320px 1fr; align-items: start; gap: 2rem;">
+    <!-- Add Habit Sidebar -->
+    <div class="glass-card">
+        <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="ti ti-flame" style="color: var(--accent-indigo);"></i> Add New Habit
+        </h2>
+        
+        <form hx-post="/habits/add" hx-target="#habits-container" hx-swap="outerHTML" hx-on::after-request="this.reset()">
+            <div class="form-group">
+                <label class="form-label">Habit Name</label>
+                <input type="text" name="name" class="form-control" placeholder="e.g. Read for 30 mins" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <input type="text" name="description" class="form-control" placeholder="e.g. In the evening before sleep">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Frequency</label>
+                <select name="frequency" class="form-control">
+                    <option value="Daily" selected>Daily</option>
+                    <option value="Weekly">Weekly</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+                <i class="ti ti-plus"></i> Save Habit
+            </button>
+        </form>
+    </div>
+
+    <!-- Habits Tracker Area -->
+    <div id="habits-container" class="glass-card" style="display: flex; flex-direction: column; gap: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="font-size: 1.25rem; font-weight: 600;">Today's Checklist ({{ today_str }})</h2>
+            <span style="font-size: 0.85rem; color: var(--text-secondary);">Click squares to toggle completion</span>
+        </div>
+        
+        <div class="habits-list">
+            {% for habit in habits %}
+            <div class="habit-row">
+                <div class="habit-meta">
+                    <span class="habit-name">{{ habit.name }}</span>
+                    {% if habit.description %}
+                    <span class="habit-desc">{{ habit.description }}</span>
+                    {% endif %}
+                </div>
+                
+                <div class="habit-tracking">
+                    <!-- Current Streak -->
+                    <span class="habit-streak" title="Current streak">
+                        <i class="ti ti-flame-glowing"></i> {{ streaks[habit.id] }} days
+                    </span>
+                    
+                    <!-- Today's Completion Checkbox -->
+                    <div class="habit-checkbox {% if completions[habit.id] %}completed{% endif %}"
+                         hx-post="/habits/{{ habit.id }}/toggle"
+                         hx-target="#habits-container"
+                         hx-swap="outerHTML">
+                        <i class="ti ti-check"></i>
+                    </div>
+                    
+                    <!-- Delete Habit Button -->
+                    <button class="task-card-action" style="color: var(--accent-rose); margin-left: 0.5rem;" title="Delete Habit"
+                            hx-delete="/habits/{{ habit.id }}"
+                            hx-target="#habits-container"
+                            hx-swap="outerHTML"
+                            hx-confirm="Are you sure you want to delete this habit? All progress logs will be lost.">
+                        <i class="ti ti-trash"></i>
+                    </button>
+                </div>
+            </div>
+            {% else %}
+            <div style="text-align: center; color: var(--text-muted); padding: 4rem 0;">
+                <i class="ti ti-calendar-stats" style="font-size: 3rem; margin-bottom: 0.5rem; display: block;"></i>
+                No habits added yet. Design your routines on the left!
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

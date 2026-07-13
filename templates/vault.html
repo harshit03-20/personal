@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Secure Password Vault{% endblock %}
+{% block subtitle %}Securely store access credentials, API keys, and private passwords.{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid" style="grid-template-columns: 320px 1fr; align-items: start; gap: 2rem;">
+    <!-- Add Credentials Sidebar -->
+    <div class="glass-card">
+        <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="ti ti-key" style="color: var(--accent-indigo);"></i> Add Credentials
+        </h2>
+        
+        <form hx-post="/vault/add" hx-target="#vault-container" hx-swap="outerHTML" hx-on::after-request="this.reset()">
+            <div class="form-group">
+                <label class="form-label">Service / App Name</label>
+                <input type="text" name="service_name" class="form-control" placeholder="e.g. GitHub, Netflix" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Username / Email</label>
+                <input type="text" name="username" class="form-control" placeholder="e.g. admin@example.com" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Service URL</label>
+                <input type="url" name="url" class="form-control" placeholder="https://...">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Secure Notes</label>
+                <textarea name="notes" class="form-control" placeholder="e.g. Recovery keys, pin code..."></textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+                <i class="ti ti-lock-open"></i> Vault Credentials
+            </button>
+        </form>
+    </div>
+
+    <!-- Credentials Grid View -->
+    <div id="vault-container" class="vault-grid">
+        {% for item in items %}
+        <div class="glass-card vault-card">
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border-color);">
+                    <div>
+                        <h3 style="font-size: 1.1rem; font-weight: 600;">{{ item.service_name }}</h3>
+                        {% if item.url %}
+                        <a href="{{ item.url }}" target="_blank" style="font-size: 0.75rem; color: var(--accent-indigo); text-decoration: none;">
+                            {{ item.url }}
+                        </a>
+                        {% endif %}
+                    </div>
+                    <button class="task-card-action" style="color: var(--accent-rose);" title="Delete Credentials"
+                            hx-delete="/vault/{{ item.id }}"
+                            hx-target="#vault-container"
+                            hx-swap="outerHTML"
+                            hx-confirm="Are you sure you want to delete this credentials record? This action is permanent.">
+                        <i class="ti ti-trash"></i>
+                    </button>
+                </div>
+                
+                <!-- Username Field -->
+                <div class="vault-field">
+                    <span class="vault-label">Username</span>
+                    <div class="vault-value-wrapper">
+                        <span class="vault-value">{{ item.username }}</span>
+                        <button class="vault-copy-btn" title="Copy Username" onclick="copyToClipboard('{{ item.username }}', this)">
+                            <i class="ti ti-copy"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Password Field -->
+                <div class="vault-field">
+                    <span class="vault-label">Password</span>
+                    <div class="vault-value-wrapper">
+                        <span class="vault-value" id="pass-{{ item.id }}" data-hidden="true" data-actual-value="{{ decrypted_passwords[item.id] }}">••••••••••••</span>
+                        <div style="display: flex; gap: 0.25rem;">
+                            <button class="vault-toggle-btn" title="Show/Hide Password" onclick="togglePassword('pass-{{ item.id }}', this)">
+                                <i class="ti ti-eye"></i>
+                            </button>
+                            <button class="vault-copy-btn" title="Copy Password" onclick="copyToClipboard('{{ decrypted_passwords[item.id] }}', this)">
+                                <i class="ti ti-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if item.notes %}
+                <div class="vault-field" style="margin-top: 1rem;">
+                    <span class="vault-label">Private Notes</span>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); background-color: rgba(15, 23, 42, 0.2); border: 1px dashed var(--border-color); border-radius: 6px; padding: 0.5rem; margin-top: 0.25rem;">
+                        {{ item.notes }}
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div style="margin-top: 1rem; font-size: 0.75rem; color: var(--text-muted); text-align: right;">
+                Updated {{ item.updated_at.strftime('%Y-%m-%d') }}
+            </div>
+        </div>
+        {% else %}
+        <div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 4rem 0;">
+            <i class="ti ti-shield-lock" style="font-size: 3.5rem; margin-bottom: 0.5rem; display: block; color: var(--text-muted);"></i>
+            Your vault is empty. Keep credentials safe here.
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

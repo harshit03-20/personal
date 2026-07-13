@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherOS - Personal Monolith</title>
+    
+    <!-- Tabler Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+    <!-- HTMX CDN -->
+    <script src="https://unpkg.com/htmx.org@1.9.10" integrity="sha384-D1Kt99CQMDuVetoL1lrYwg5t+9QdHe7NLX/SoJYkXDFfX37iInKRy5xLSi8nO7UC" crossorigin="anonymous"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-logo">A</div>
+                <span class="brand-name">AetherOS</span>
+            </div>
+            
+            <nav class="nav-links">
+                <li class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+                    <a href="/">
+                        <i class="ti ti-layout-dashboard"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if active_page == 'tasks' %}active{% endif %}">
+                    <a href="/tasks">
+                        <i class="ti ti-checklist"></i>
+                        <span>Tasks</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if active_page == 'notes' %}active{% endif %}">
+                    <a href="/notes">
+                        <i class="ti ti-note"></i>
+                        <span>Notes</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if active_page == 'finance' %}active{% endif %}">
+                    <a href="/finance">
+                        <i class="ti ti-wallet"></i>
+                        <span>Finance</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if active_page == 'bookmarks' %}active{% endif %}">
+                    <a href="/bookmarks">
+                        <i class="ti ti-bookmark"></i>
+                        <span>Bookmarks</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if active_page == 'habits' %}active{% endif %}">
+                    <a href="/habits">
+                        <i class="ti ti-calendar-event"></i>
+                        <span>Habit Tracker</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if active_page == 'fitness' %}active{% endif %}">
+                    <a href="/fitness">
+                        <i class="ti ti-barbell"></i>
+                        <span>Fitness Log</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if active_page == 'recipes' %}active{% endif %}">
+                    <a href="/recipes">
+                        <i class="ti ti-tools-kitchen-2"></i>
+                        <span>Recipes</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if active_page == 'vault' %}active{% endif %}">
+                    <a href="/vault">
+                        <i class="ti ti-lock"></i>
+                        <span>Secure Vault</span>
+                    </a>
+                </li>
+                <li class="nav-item {% if active_page == 'settings' %}active{% endif %}">
+                    <a href="/settings">
+                        <i class="ti ti-settings"></i>
+                        <span>Settings & Backup</span>
+                    </a>
+                </li>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div>v1.0.0 (FastAPI + SQLite)</div>
+                <div class="db-status">
+                    <div class="status-dot replicating"></div>
+                    <span>Litestream Active</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Viewport -->
+        <main class="main-content">
+            <header class="top-header">
+                <div class="page-title">
+                    <h1>{% block title %}Dashboard{% endblock %}</h1>
+                    <p>{% block subtitle %}Your personal command center.{% endblock %}</p>
+                </div>
+                
+                <div class="header-actions">
+                    <!-- HTMX Loading Indicator -->
+                    <div id="loading" class="htmx-indicator">
+                        <div class="spinner"></div>
+                        <span>Syncing...</span>
+                    </div>
+                    
+                    <span class="badge badge-done" style="background-color: rgba(99, 102, 241, 0.1); color: var(--accent-indigo); border: 1px solid var(--border-active);">
+                        <i class="ti ti-cloud-check" style="margin-right: 0.25rem;"></i> Cloud Storage Connected
+                    </span>
+                </div>
+            </header>
+
+            <!-- Main Page Content Insertion -->
+            <div class="content-body" id="content-body">
+                {% block content %}
+                <!-- Child templates inject here -->
+                {% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Custom Scripts -->
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

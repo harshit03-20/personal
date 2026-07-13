@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Workout & Fitness Log{% endblock %}
+{% block subtitle %}Record your physical activities, duration, and track body weight trends.{% endblock %}
+
+{% block content %}
+<div class="fitness-layout">
+    <!-- Log Workout Column -->
+    <div class="glass-card">
+        <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="ti ti-activity" style="color: var(--accent-indigo);"></i> Log Workout
+        </h2>
+        
+        <form hx-post="/fitness/add" hx-target="#fitness-container" hx-swap="outerHTML" hx-on::after-request="this.reset()">
+            <div class="form-group">
+                <label class="form-label">Workout Type</label>
+                <select name="workout_type" class="form-control">
+                    <option value="Strength/Weights">Strength / Weight Training</option>
+                    <option value="Cardio/Running">Cardio / Running / Cycling</option>
+                    <option value="Yoga/Flexibility">Yoga / Flexibility</option>
+                    <option value="Swimming">Swimming</option>
+                    <option value="Sports/Games">Sports / Games</option>
+                    <option value="Other">Other Active Session</option>
+                </select>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Duration (minutes)</label>
+                    <input type="number" name="duration" class="form-control" placeholder="e.g. 45" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Body Weight (kg/lbs)</label>
+                    <input type="number" step="0.1" name="weight" class="form-control" placeholder="Optional">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Workout Details</label>
+                <textarea name="details" class="form-control" style="min-height: 120px;" placeholder="e.g. Bench press: 3 sets of 10 @ 60kg. Running: 5km pace 5:30."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Date</label>
+                <input type="date" name="date" class="form-control" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+                <i class="ti ti-check"></i> Log Session
+            </button>
+        </form>
+    </div>
+
+    <!-- Fitness History Column -->
+    <div id="fitness-container" style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div class="glass-card" style="display: flex; flex-direction: column; gap: 1.25rem;">
+            <h2 style="font-size: 1.25rem; font-weight: 600;">Activity History</h2>
+            
+            <div class="table-container">
+                <table class="app-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Activity</th>
+                            <th>Duration</th>
+                            <th>Details</th>
+                            <th>Weight</th>
+                            <th style="text-align: center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td>{{ log.date.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                <span class="badge" style="background-color: rgba(99, 102, 241, 0.15); color: var(--text-primary); border: 1px solid var(--border-active); font-weight: 600;">
+                                    {{ log.workout_type }}
+                                </span>
+                            </td>
+                            <td style="font-weight: 500;">{{ log.duration }} mins</td>
+                            <td style="font-size: 0.85rem; color: var(--text-secondary); max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ log.details }}">
+                                {{ log.details or '-' }}
+                            </td>
+                            <td>{{ log.weight ~ ' ' if log.weight else '-' }}</td>
+                            <td style="text-align: center;">
+                                <button class="task-card-action" style="color: var(--accent-rose);" title="Delete Log"
+                                        hx-delete="/fitness/{{ log.id }}"
+                                        hx-target="#fitness-container"
+                                        hx-swap="outerHTML">
+                                    <i class="ti ti-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 3rem 0;">
+                                <i class="ti ti-run" style="font-size: 3rem; margin-bottom: 0.5rem; display: block;"></i>
+                                No active workout sessions recorded yet. Start logging today!
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

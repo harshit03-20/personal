@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Bookmarks & Links{% endblock %}
+{% block subtitle %}Save important links, references, or reading lists in one central database.{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid" style="grid-template-columns: 320px 1fr; align-items: start; gap: 2rem;">
+    <!-- Add Bookmark Sidebar -->
+    <div class="glass-card">
+        <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="ti ti-link" style="color: var(--accent-indigo);"></i> Add Bookmark
+        </h2>
+        
+        <form hx-post="/bookmarks/add" hx-target="#bookmarks-container" hx-swap="outerHTML" hx-on::after-request="this.reset()">
+            <div class="form-group">
+                <label class="form-label">Bookmark Title</label>
+                <input type="text" name="title" class="form-control" placeholder="e.g. Google Cloud Run Docs" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">URL</label>
+                <input type="url" name="url" class="form-control" placeholder="https://..." required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select name="category" class="form-control">
+                    <option value="General" selected>General</option>
+                    <option value="Work">Work</option>
+                    <option value="Learning">Learning</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Tools">Tools</option>
+                    <option value="Inspiration">Inspiration</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea name="description" class="form-control" placeholder="Optional notes..."></textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+                <i class="ti ti-plus"></i> Save Link
+            </button>
+        </form>
+    </div>
+
+    <!-- Bookmarks View Grid -->
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <!-- Category Filter Row -->
+        <div class="glass-card" style="padding: 0.75rem 1.25rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+            <span style="font-size: 0.85rem; color: var(--text-secondary); margin-right: 0.5rem; font-weight: 500;">Filter:</span>
+            <button class="btn btn-secondary" style="padding: 0.3rem 0.7rem; font-size: 0.8rem;" hx-get="/bookmarks/filter" hx-target="#bookmarks-container" hx-swap="outerHTML">
+                All
+            </button>
+            {% for cat in categories %}
+            <button class="btn btn-secondary" style="padding: 0.3rem 0.7rem; font-size: 0.8rem;" hx-get="/bookmarks/filter?cat={{ cat }}" hx-target="#bookmarks-container" hx-swap="outerHTML">
+                {{ cat }}
+            </button>
+            {% endfor %}
+        </div>
+        
+        <!-- Bookmarks Container -->
+        <div id="bookmarks-container" class="bookmarks-grid">
+            {% for bookmark in bookmarks %}
+            <div class="glass-card bookmark-card">
+                <div>
+                    <div class="bookmark-header">
+                        <span class="badge" style="background-color: rgba(99, 102, 241, 0.1); color: var(--accent-indigo); border: 1px solid var(--border-active);">
+                            {{ bookmark.category }}
+                        </span>
+                        <button class="task-card-action" style="color: var(--accent-rose);" title="Delete Bookmark"
+                                hx-delete="/bookmarks/{{ bookmark.id }}"
+                                hx-target="#bookmarks-container"
+                                hx-swap="outerHTML">
+                            <i class="ti ti-trash"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="bookmark-info">
+                        <h3>{{ bookmark.title }}</h3>
+                        <a href="{{ bookmark.url }}" target="_blank" class="bookmark-url" title="{{ bookmark.url }}">
+                            <i class="ti ti-external-link" style="font-size: 0.8rem; margin-right: 0.15rem;"></i>
+                            {{ bookmark.url }}
+                        </a>
+                    </div>
+                    
+                    {% if bookmark.description %}
+                    <p class="bookmark-desc" style="margin-top: 0.75rem;">{{ bookmark.description }}</p>
+                    {% endif %}
+                </div>
+                
+                <div class="bookmark-footer" style="margin-top: 1rem;">
+                    <span>Saved {{ bookmark.created_at.strftime('%Y-%m-%d') }}</span>
+                </div>
+            </div>
+            {% else %}
+            <div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 4rem 0;">
+                <i class="ti ti-bookmarks" style="font-size: 3rem; margin-bottom: 0.5rem; display: block;"></i>
+                No bookmarks saved yet. Add links using the form on the left.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Task Manager{% endblock %}
+{% block subtitle %}Organize and track your projects with this Kanban board.{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid" style="grid-template-columns: 320px 1fr; align-items: start; gap: 2rem;">
+    <!-- Create Task Sidebar -->
+    <div class="glass-card">
+        <h2 style="font-size: 1.2rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="ti ti-square-plus" style="color: var(--accent-indigo);"></i> Create Task
+        </h2>
+        
+        <form hx-post="/tasks/add" hx-target="#kanban-board" hx-swap="outerHTML" hx-on::after-request="this.reset()">
+            <div class="form-group">
+                <label class="form-label">Task Title</label>
+                <input type="text" name="title" class="form-control" placeholder="What needs to be done?" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea name="description" class="form-control" placeholder="Provide some details..."></textarea>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Priority</label>
+                    <select name="priority" class="form-control">
+                        <option value="Low">Low</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-control">
+                        <option value="Todo" selected>Todo</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Done">Done</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Due Date</label>
+                <input type="date" name="due_date" class="form-control">
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+                <i class="ti ti-plus"></i> Add Task
+            </button>
+        </form>
+    </div>
+
+    <!-- Kanban Board Columns -->
+    <div id="kanban-board" class="kanban-board">
+        <!-- Todo Column -->
+        <div class="kanban-column">
+            <div class="kanban-column-header">
+                <span class="kanban-column-title">
+                    <i class="ti ti-circle" style="color: var(--text-muted);"></i> Todo
+                </span>
+                <span class="kanban-count">{{ tasks_todo|length }}</span>
+            </div>
+            <div class="kanban-cards">
+                {% for task in tasks_todo %}
+                <div class="task-card">
+                    <div class="task-card-header">
+                        <span class="task-card-title">{{ task.title }}</span>
+                        <span class="badge badge-{{ task.priority.lower() }}">{{ task.priority }}</span>
+                    </div>
+                    {% if task.description %}
+                    <p class="task-card-desc">{{ task.description }}</p>
+                    {% endif %}
+                    <div class="task-card-footer">
+                        <span><i class="ti ti-calendar"></i> {{ task.due_date if task.due_date else 'No Date' }}</span>
+                        <div class="task-card-actions">
+                            <button class="task-card-action" title="Move to In Progress"
+                                hx-post="/tasks/{{ task.id }}/status?status=In Progress"
+                                hx-target="#kanban-board"
+                                hx-swap="outerHTML">
+                                <i class="ti ti-arrow-right"></i>
+                            </button>
+                            <button class="task-card-action" title="Delete Task" style="color: var(--accent-rose);"
+                                hx-delete="/tasks/{{ task.id }}"
+                                hx-target="#kanban-board"
+                                hx-swap="outerHTML"
+                                hx-confirm="Are you sure you want to delete this task?">
+                                <i class="ti ti-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- In Progress Column -->
+        <div class="kanban-column">
+            <div class="kanban-column-header">
+                <span class="kanban-column-title">
+                    <i class="ti ti-loader" style="color: var(--accent-cyan);"></i> In Progress
+                </span>
+                <span class="kanban-count">{{ tasks_in_progress|length }}</span>
+            </div>
+            <div class="kanban-cards">
+                {% for task in tasks_in_progress %}
+                <div class="task-card">
+                    <div class="task-card-header">
+                        <span class="task-card-title">{{ task.title }}</span>
+                        <span class="badge badge-{{ task.priority.lower() }}">{{ task.priority }}</span>
+                    </div>
+                    {% if task.description %}
+                    <p class="task-card-desc">{{ task.description }}</p>
+                    {% endif %}
+                    <div class="task-card-footer">
+                        <span><i class="ti ti-calendar"></i> {{ task.due_date if task.due_date else 'No Date' }}</span>
+                        <div class="task-card-actions">
+                            <button class="task-card-action" title="Move to Todo"
+                                hx-post="/tasks/{{ task.id }}/status?status=Todo"
+                                hx-target="#kanban-board"
+                                hx-swap="outerHTML">
+                                <i class="ti ti-arrow-left"></i>
+                            </button>
+                            <button class="task-card-action" title="Move to Done"
+                                hx-post="/tasks/{{ task.id }}/status?status=Done"
+                                hx-target="#kanban-board"
+                                hx-swap="outerHTML">
+                                <i class="ti ti-arrow-right"></i>
+                            </button>
+                            <button class="task-card-action" title="Delete Task" style="color: var(--accent-rose);"
+                                hx-delete="/tasks/{{ task.id }}"
+                                hx-target="#kanban-board"
+                                hx-swap="outerHTML"
+                                hx-confirm="Are you sure you want to delete this task?">
+                                <i class="ti ti-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Done Column -->
+        <div class="kanban-column">
+            <div class="kanban-column-header">
+                <span class="kanban-column-title">
+                    <i class="ti ti-circle-check" style="color: var(--accent-emerald);"></i> Done
+                </span>
+                <span class="kanban-count">{{ tasks_done|length }}</span>
+            </div>
+            <div class="kanban-cards">
+                {% for task in tasks_done %}
+                <div class="task-card" style="opacity: 0.7;">
+                    <div class="task-card-header">
+                        <span class="task-card-title" style="text-decoration: line-through;">{{ task.title }}</span>
+                        <span class="badge badge-{{ task.priority.lower() }}">{{ task.priority }}</span>
+                    </div>
+                    {% if task.description %}
+                    <p class="task-card-desc">{{ task.description }}</p>
+                    {% endif %}
+                    <div class="task-card-footer">
+                        <span><i class="ti ti-calendar"></i> {{ task.due_date if task.due_date else 'No Date' }}</span>
+                        <div class="task-card-actions">
+                            <button class="task-card-action" title="Move back to In Progress"
+                                hx-post="/tasks/{{ task.id }}/status?status=In Progress"
+                                hx-target="#kanban-board"
+                                hx-swap="outerHTML">
+                                <i class="ti ti-arrow-left"></i>
+                            </button>
+                            <button class="task-card-action" title="Delete Task" style="color: var(--accent-rose);"
+                                hx-delete="/tasks/{{ task.id }}"
+                                hx-target="#kanban-board"
+                                hx-swap="outerHTML"
+                                hx-confirm="Are you sure you want to delete this task?">
+                                <i class="ti ti-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

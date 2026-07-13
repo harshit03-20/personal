@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Personal Finance Tracker{% endblock %}
+{% block subtitle %}Monitor your income, log expenses, and balance your budget.{% endblock %}
+
+{% block content %}
+<!-- Financial Summary Stats -->
+<div id="finance-summary" class="dashboard-stats-grid">
+    <div class="glass-card stat-card">
+        <div class="stat-icon indigo">
+            <i class="ti ti-cash"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-label">Total Income</span>
+            <span class="stat-value" style="color: var(--accent-emerald);">${{ "%.2f"|format(summary.total_income) }}</span>
+        </div>
+    </div>
+    
+    <div class="glass-card stat-card">
+        <div class="stat-icon rose">
+            <i class="ti ti-credit-card"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-label">Total Expenses</span>
+            <span class="stat-value" style="color: var(--accent-rose);">${{ "%.2f"|format(summary.total_expense) }}</span>
+        </div>
+    </div>
+    
+    <div class="glass-card stat-card">
+        <div class="stat-icon {% if summary.net_balance >= 0 %}emerald{% else %}rose{% endif %}">
+            <i class="ti ti-scale"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-label">Net Balance</span>
+            <span class="stat-value" style="color: {% if summary.net_balance >= 0 %}var(--accent-emerald){% else %}var(--accent-rose){% endif %};">
+                ${{ "%.2f"|format(summary.net_balance) }}
+            </span>
+        </div>
+    </div>
+    
+    <div class="glass-card stat-card">
+        <div class="stat-icon cyan">
+            <i class="ti ti-chart-pie"></i>
+        </div>
+        <div class="stat-info">
+            <span class="stat-label">Savings Rate</span>
+            <span class="stat-value">
+                {% if summary.total_income > 0 %}
+                    {{ "%.1f"|format((summary.net_balance / summary.total_income) * 100) }}%
+                {% else %}
+                    0.0%
+                {% endif %}
+            </span>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-grid" style="grid-template-columns: 350px 1fr; align-items: start; gap: 2rem;">
+    <!-- Log Transaction Sidebar -->
+    <div class="glass-card">
+        <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="ti ti-plus" style="color: var(--accent-indigo);"></i> Log Transaction
+        </h2>
+        
+        <form hx-post="/finance/add" hx-target="#finance-wrapper" hx-swap="outerHTML" hx-on::after-request="this.reset()">
+            <div class="form-group">
+                <label class="form-label">Transaction Type</label>
+                <select name="type" class="form-control">
+                    <option value="Expense" selected>Expense</option>
+                    <option value="Income">Income</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Amount ($)</label>
+                <input type="number" step="0.01" name="amount" class="form-control" placeholder="0.00" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select name="category" class="form-control">
+                    <option value="Housing/Rent">Housing/Rent</option>
+                    <option value="Food/Groceries">Food/Groceries</option>
+                    <option value="Salary/Income">Salary/Income</option>
+                    <option value="Utilities">Utilities</option>
+                    <option value="Transportation">Transportation</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Healthcare">Healthcare</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <input type="text" name="description" class="form-control" placeholder="e.g. Weekly grocery run">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Date</label>
+                <input type="date" name="date" class="form-control" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+                <i class="ti ti-check"></i> Add Transaction
+            </button>
+        </form>
+    </div>
+
+    <!-- Transaction Ledger and Charts -->
+    <div id="finance-wrapper" style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <!-- Ledger Card -->
+        <div class="glass-card" style="display: flex; flex-direction: column; gap: 1.25rem;">
+            <h2 style="font-size: 1.25rem; font-weight: 600;">Transaction Ledger</h2>
+            
+            <div class="table-container">
+                <table class="app-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Category</th>
+                            <th>Type</th>
+                            <th style="text-align: right;">Amount</th>
+                            <th style="text-align: center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in transactions %}
+                        <tr>
+                            <td>{{ transaction.date.strftime('%Y-%m-%d') }}</td>
+                            <td style="font-weight: 500;">{{ transaction.description or 'Unspecified' }}</td>
+                            <td>{{ transaction.category }}</td>
+                            <td>
+                                <span class="badge badge-{% if transaction.type == 'Income' %}done{% else %}high{% endif %}">
+                                    {{ transaction.type }}
+                                </span>
+                            </td>
+                            <td style="text-align: right; font-weight: 600; color: {% if transaction.type == 'Income' %}var(--accent-emerald){% else %}var(--accent-rose){% endif %};">
+                                {% if transaction.type == 'Income' %}+{% else %}-{% endif %}${{ "%.2f"|format(transaction.amount) }}
+                            </td>
+                            <td style="text-align: center;">
+                                <button class="task-card-action" style="color: var(--accent-rose);" title="Delete Entry"
+                                        hx-delete="/finance/{{ transaction.id }}"
+                                        hx-target="#finance-wrapper"
+                                        hx-swap="outerHTML">
+                                    <i class="ti ti-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 3rem 0;">
+                                <i class="ti ti-file-analytics" style="font-size: 2.5rem; margin-bottom: 0.5rem; display: block;"></i>
+                                No transactions logged yet. Add your first transaction!
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
